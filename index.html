@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LedgerFlow - Budget Management</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    color: #222;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 15px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: #155eef;
+    color: white;
+}
+
+.danger {
+    background: #dc3545;
+    color: white;
+}
+
+.secondary {
+    background: #e9edf5;
+    color: #333;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 25px;
+}
+
+header {
+    background: #101828;
+    color: white;
+    padding: 20px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+header h1 {
+    font-size: 24px;
+}
+
+header p {
+    color: #b9c4d4;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+#loginScreen {
+    max-width: 400px;
+    margin: 100px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #00000012;
+}
+
+#loginScreen h2 {
+    margin-bottom: 10px;
+}
+
+#loginScreen p {
+    color: #667085;
+    margin-bottom: 20px;
+}
+
+#loginScreen input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+#loginScreen button {
+    width: 100%;
+}
+
+#loginError {
+    color: #dc3545;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+#appScreen {
+    display: none;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.card, .section {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px #00000008;
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #667085;
+    margin-bottom: 12px;
+}
+
+.card .amount {
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.green {
+    color: #079455;
+}
+
+.red {
+    color: #dc3545;
+}
+
+.section {
+    margin-bottom: 25px;
+}
+
+.section h2 {
+    font-size: 19px;
+    margin-bottom: 18px;
+}
+
+.forms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-group input,
+.form-group select {
+    padding: 11px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    width: 100%;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+th, td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+th {
+    background: #f9fafb;
+    color: #475467;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.actions button {
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.progress {
+    background: #e9edf5;
+    height: 8px;
+    border-radius: 10px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #155eef;
+}
+
+.filters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.filters input,
+.filters select {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.report-summary {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.report-summary div {
+    background: #f9fafb;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.report-summary strong {
+    display: block;
+    font-size: 20px;
+    margin-top: 7px;
+}
+
+.notice {
+    padding: 12px;
+    background: #eff8ff;
+    color: #175cd3;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+#statusMessage {
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #eaf2ff;
+    color: #155eef;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.staff-badge {
+    background: #e7f7ed;
+    color: #087443;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #667085;
+    font-size: 13px;
+}
+
+@media(max-width: 700px) {
+    .stats, .forms {
+        grid-template-columns: 1fr;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    header {
+        padding: 18px;
+    }
+}
+
+@media print {
+    header, #loginScreen, .no-print, footer {
+        display: none !important;
+    }
+
+    #appScreen {
+        display: block !important;
+    }
+
+    .container {
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .section {
+        box-shadow: none;
+        border: 1px solid #ddd;
+        break-inside: avoid;
+    }
+
+    .table-wrap {
+        overflow: visible;
+    }
+
+    table {
+        min-width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<div id="loginScreen">
+
+    <h2>LedgerFlow</h2>
+    <p>Sign in to manage budgets and expenses.</p>
+
+    <input type="email" id="loginEmail"
+           placeholder="Email address">
+
+    <input type="password" id="loginPassword"
+           placeholder="Password">
+
+    <button class="primary" id="loginButton" onclick="login()">
+        Sign In
+    </button>
+
+    <p id="loginError"></p>
+
+</div>
+
+
+<!-- APPLICATION -->
+
+<div id="appScreen">
+
+<header>
+    <div>
+        <h1>LedgerFlow</h1>
+        <p id="userInformation">Budget and Expense Management</p>
+    </div>
+
+    <button class="danger" onclick="logout()">Sign Out</button>
+</header>
+
+
+<div class="container">
+
+    <p id="statusMessage"></p>
+
+
+    <!-- DASHBOARD -->
+
+    <div class="stats">
+
+        <div class="card">
+            <h3>Total Approved Budget</h3>
+            <div class="amount" id="totalBudget">₦0.00</div>
+        </div>
+
+        <div class="card">
+            <h3>Total Expenses</h3>
+            <div class="amount red" id="totalExpenses">₦0.00</div>
+        </div>
+
+        <div class="card">
+            <h3>Available Balance</h3>
+            <div class="amount green" id="availableBalance">₦0.00</div>
+        </div>
+
+    </div>
+
+
+    <!-- ADMIN: DEPARTMENTS -->
+
+    <div class="section admin-only">
+
+        <h2>Department Management</h2>
+
+        <form id="departmentForm" class="forms">
+
+            <div class="form-group">
+
+                <label>Department Name</label>
+
+                <input type="text" id="departmentName"
+                       placeholder="e.g. Finance" required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Approved Budget (₦)</label>
+
+                <input type="number" id="departmentBudget"
+                       placeholder="Enter budget"
+                       min="0.01" step="0.01" required>
+
+            </div>
+
+            <button class="primary" type="submit">
+                Add Department
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- DEPARTMENT PERFORMANCE -->
+
+    <div class="section">
+
+        <h2>Department Performance</h2>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Approved Budget</th>
+                        <th>Expenses</th>
+                        <th>Remaining</th>
+                        <th>Utilisation</th>
+                        <th class="admin-only">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="departmentTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- RECORD EXPENSE -->
+
+    <div class="section">
+
+        <h2>Record New Expense</h2>
+
+        <form id="expenseForm" class="forms">
+
+            <div class="form-group">
+
+                <label>Expense Description</label>
+
+                <input type="text" id="expenseDescription"
+                       placeholder="e.g. Office supplies" required>
+
+                <label>Amount (₦)</label>
+
+                <input type="number" id="expenseAmount"
+                       placeholder="Enter amount"
+                       min="0.01" step="0.01" required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Department</label>
+
+                <select id="expenseDepartment" required>
+                    <option value="">Select department</option>
+                </select>
+
+                <label>Expense Date</label>
+
+                <input type="date" id="expenseDate" required>
+
+            </div>
+
+            <button class="primary" type="submit">
+                Record Expense
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- EXPENSE HISTORY -->
+
+    <div class="section">
+
+        <h2>Expense History</h2>
+
+        <div class="filters">
+
+            <select id="expenseDepartmentFilter"
+                    onchange="renderExpenses()">
+
+                <option value="">All Departments</option>
+
+            </select>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Department</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th class="admin-only">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="expenseTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- REPORTS -->
+
+    <div class="section" id="reportSection">
+
+        <h2>Financial Reports</h2>
+
+        <div class="filters">
+
+            <input type="date" id="reportStartDate">
+
+            <input type="date" id="reportEndDate">
+
+            <select id="reportDepartment">
+                <option value="">All Departments</option>
+            </select>
+
+            <button class="primary" onclick="generateReport()">
+                Generate Report
+            </button>
+
+            <button class="secondary" onclick="resetReport()">
+                Reset
+            </button>
+
+        </div>
+
+        <div class="report-summary">
+
+            <div>
+                <span>Total Report Expenses</span>
+                <strong id="reportTotal">₦0.00</strong>
+            </div>
+
+            <div>
+                <span>Number of Expenses</span>
+                <strong id="reportCount">0</strong>
+            </div>
+
+        </div>
+
+        <h3 style="margin:20px 0 12px;">
+            Department Breakdown
+        </h3>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Number of Expenses</th>
+                        <th>Total Amount</th>
+                    </tr>
+                </thead>
+
+                <tbody id="reportDepartmentTable"></tbody>
+
+            </table>
+
+        </div>
+
+        <h3 style="margin:25px 0 12px;">
+            Report Transactions
+        </h3>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Department</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody id="reportExpenseTable"></tbody>
+
+            </table>
+
+        </div>
+
+        <div class="filters no-print" style="margin-top:20px;">
+
+            <button class="primary" onclick="downloadReport()">
+                Download CSV
+            </button>
+
+            <button class="secondary" onclick="printReport()">
+                Print / Save as PDF
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ADMIN: USER MANAGEMENT -->
+
+    <div class="section admin-only">
+
+        <h2>User Management</h2>
+
+        <div class="notice">
+            Create the user's login account in Supabase Authentication
+            first. Then enter their User ID below to give them access
+            to LedgerFlow.
+        </div>
+
+        <form id="userForm" class="forms">
+
+            <div class="form-group">
+
+                <label>New User's Supabase User ID</label>
+
+                <input type="text" id="newUserId"
+                       placeholder="Paste the user's UUID"
+                       required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Assign Role</label>
+
+                <select id="newUserRole" required>
+                    <option value="staff">Staff</option>
+                    <option value="admin">Administrator</option>
+                </select>
+
+            </div>
+
+            <button class="primary" type="submit">
+                Add / Update User
+            </button>
+
+        </form>
+
+        <h3 style="margin:25px 0 12px;">Authorised Users</h3>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="userTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- DATA IMPORT -->
+
+    <div class="section">
+
+        <h2>Import Previous Browser Data</h2>
+
+        <p style="color:#667085;font-size:14px;margin-bottom:15px;">
+            Import your previous LedgerFlow data from this browser
+            into your online database.
+        </p>
+
+        <button class="secondary" onclick="importOldData()">
+            Import Previous Data
+        </button>
+
+    </div>
+
+</div>
+
+<footer>
+    LedgerFlow — Budget and Expense Management
+</footer>
+
+</div>
+
+
+<script>
+
+// ==========================================
+// 1. SUPABASE CONFIGURATION
+// ==========================================
+
+const SUPABASE_URL =
+"https://fttkbkiuvtevziovwyvl.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+"sb_publishable_tlJ_BxKywq9wZzhv4ApOJA_5n85bGnf";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+
+
+// ==========================================
+// 2. APPLICATION DATA
+// ==========================================
+
+let departments = [];
+let expenses = [];
+let currentUser = null;
+let currentRole = null;
+
+const money = amount =>
+    new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN"
+    }).format(Number(amount) || 0);
+
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+
+}
+
+
+function showStatus(message, error = false) {
+
+    const element = document.getElementById("statusMessage");
+
+    element.textContent = message;
+
+    element.style.color = error ? "#dc3545" : "#079455";
+
+    setTimeout(() => {
+        element.textContent = "";
+    }, 5000);
+
+}
+
+
+function isAdmin() {
+    return currentRole === "admin";
+}
+
+
+// ==========================================
+// 3. ROLE-BASED DISPLAY
+// ==========================================
+
+function applyRolePermissions() {
+
+    document.querySelectorAll(".admin-only").forEach(element => {
+
+        element.style.display = isAdmin() ? "" : "none";
+
+    });
+
+    document.getElementById("userInformation").textContent =
+        `${currentUser.email || "User"} | ${
+            isAdmin() ? "Administrator" : "Staff"
+        }`;
+
+}
+
+
+// ==========================================
+// 4. LOGIN AND AUTHENTICATION
+// ==========================================
+
+async function login() {
+
+    const email =
+        document.getElementById("loginEmail").value.trim();
+
+    const password =
+        document.getElementById("loginPassword").value;
+
+    const button =
+        document.getElementById("loginButton");
+
+    const errorElement =
+        document.getElementById("loginError");
+
+    if (!email || !password) {
+
+        errorElement.textContent =
+            "Enter your email and password.";
+
+        return;
+
+    }
+
+    button.disabled = true;
+    button.textContent = "Signing in...";
+    errorElement.textContent = "";
+
+    const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+
+    button.disabled = false;
+    button.textContent = "Sign In";
+
+    if (error) {
+
+        errorElement.textContent = error.message;
+
+        return;
+
+    }
+
+    await checkUser(data.user);
+
+}
+
+
+async function checkUser(user) {
+
+    if (!user) return;
+
+    const { data, error } = await supabaseClient
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (error) {
+
+        await supabaseClient.auth.signOut();
+
+        document.getElementById("loginError").textContent =
+            "Could not verify your access: " + error.message;
+
+        return;
+
+    }
+
+    if (!data || !["admin", "staff"].includes(data.role)) {
+
+        await supabaseClient.auth.signOut();
+
+        document.getElementById("loginError").textContent =
+            "You have not been authorised to use LedgerFlow.";
+
+        return;
+
+    }
+
+    currentUser = user;
+    currentRole = data.role;
+
+    document.getElementById("loginScreen").style.display = "none";
+
+    document.getElementById("appScreen").style.display = "block";
+
+    applyRolePermissions();
+
+    await loadData();
+
+}
+
+
+async function logout() {
+
+    await supabaseClient.auth.signOut();
+
+    currentUser = null;
+    currentRole = null;
+
+    departments = [];
+    expenses = [];
+
+    document.getElementById("appScreen").style.display = "none";
+
+    document.getElementById("loginScreen").style.display = "block";
+
+}
+
+
+async function restoreSession() {
+
+    const { data, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) {
+        console.error(error);
+        return;
+    }
+
+    if (data.session) {
+        await checkUser(data.session.user);
+    }
+
+}
+
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    if (event === "SIGNED_OUT") {
+
+        currentUser = null;
+        currentRole = null;
+
+        document.getElementById("appScreen").style.display = "none";
+
+        document.getElementById("loginScreen").style.display = "block";
+
+    }
+
+});
+
+
+// ==========================================
+// 5. LOAD DATABASE
+// ==========================================
+
+async function loadData() {
+
+    showStatus("Loading your data...");
+
+    const { data: departmentData, error: departmentError } =
+        await supabaseClient
+            .from("departments")
+            .select("*")
+            .order("created_at", { ascending: true });
+
+    if (departmentError) {
+
+        showStatus(
+            "Could not load departments: " + departmentError.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    const { data: expenseData, error: expenseError } =
+        await supabaseClient
+            .from("expenses")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+    if (expenseError) {
+
+        showStatus(
+            "Could not load expenses: " + expenseError.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    departments = departmentData || [];
+
+    expenses = (expenseData || []).map(expense => {
+
+        const department = departments.find(
+            item => item.id === expense.department_id
+        );
+
+        return {
+            ...expense,
+            department: department
+                ? department.name
+                : "Unknown Department"
+        };
+
+    });
+
+
+    renderEverything();
+
+    if (isAdmin()) {
+        await loadUsers();
+    }
+
+    showStatus("Your data has been loaded.");
+
+}
+
+
+// ==========================================
+// 6. RENDER EVERYTHING
+// ==========================================
+
+function renderEverything() {
+
+    renderDashboard();
+
+    renderDepartments();
+
+    updateDepartmentOptions();
+
+    renderExpenses();
+
+    generateReport();
+
+}
+
+
+function renderDashboard() {
+
+    const totalBudget = departments.reduce(
+        (sum, department) =>
+            sum + Number(department.budget),
+        0
+    );
+
+    const totalSpent = expenses.reduce(
+        (sum, expense) =>
+            sum + Number(expense.amount),
+        0
+    );
+
+    document.getElementById("totalBudget").textContent =
+        money(totalBudget);
+
+    document.getElementById("totalExpenses").textContent =
+        money(totalSpent);
+
+    const balance = totalBudget - totalSpent;
+
+    const balanceElement =
+        document.getElementById("availableBalance");
+
+    balanceElement.textContent = money(balance);
+
+    balanceElement.className =
+        "amount " + (balance < 0 ? "red" : "green");
+
+}
+
+
+// ==========================================
+// 7. DEPARTMENT PERFORMANCE
+// ==========================================
+
+function getDepartmentExpenses(departmentId) {
+
+    return expenses
+        .filter(expense =>
+            expense.department_id === departmentId
+        )
+        .reduce(
+            (sum, expense) =>
+                sum + Number(expense.amount),
+            0
+        );
+
+}
+
+
+function renderDepartments() {
+
+    const table =
+        document.getElementById("departmentTable");
+
+    const actionHeading =
+        isAdmin() ? "Actions" : "";
+
+
+    if (departments.length === 0) {
+
+        table.innerHTML =
+            `<tr><td colspan="6">No departments added yet.</td></tr>`;
+
+        return;
+
+    }
+
+
+    table.innerHTML = departments.map((department, index) => {
+
+        const budget = Number(department.budget);
+
+        const spent =
+            getDepartmentExpenses(department.id);
+
+        const remaining = budget - spent;
+
+        const percentage =
+            budget > 0 ? spent / budget * 100 : 0;
+
+        const barWidth =
+            Math.min(percentage, 100);
+
+
+        return `
+
+        <tr>
+
+            <td>${escapeHTML(department.name)}</td>
+
+            <td>${money(budget)}</td>
+
+            <td>${money(spent)}</td>
+
+            <td class="${remaining < 0 ? "red" : "green"}">
+                ${money(remaining)}
+            </td>
+
+            <td>
+
+                ${percentage.toFixed(1)}%
+
+                ${percentage > 100
+                    ? '<span class="red">Over budget</span>'
+                    : ''}
+
+                <div class="progress">
+                    <div class="progress-bar"
+                         style="width:${barWidth}%">
+                    </div>
+                </div>
+
+            </td>
+
+            ${isAdmin() ? `
+
+            <td>
+
+                <div class="actions">
+
+                    <button class="secondary"
+                        onclick="editDepartment(${index})">
+                        Edit
+                    </button>
+
+                    <button class="danger"
+                        onclick="deleteDepartment(${index})">
+                        Delete
+                    </button>
+
+                </div>
+
+            </td>
+
+            ` : ""}
+
+        </tr>
+
+        `;
+
+    }).join("");
+
+}
+
+
+// ==========================================
+// 8. ADD DEPARTMENT
+// ==========================================
+
+document.getElementById("departmentForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        if (!isAdmin()) return;
+
+        const name =
+            document.getElementById("departmentName").value.trim();
+
+        const budget =
+            Number(document.getElementById("departmentBudget").value);
+
+        if (!name || budget <= 0) {
+
+            alert("Enter a valid department name and budget.");
+
+            return;
+
+        }
+
+        const { error } = await supabaseClient
+            .from("departments")
+            .insert([{ name, budget }]);
+
+        if (error) {
+
+            showStatus(error.message, true);
+
+            return;
+
+        }
+
+        this.reset();
+
+        await loadData();
+
+        showStatus("Department added successfully.");
+
+    }
+);
+
+
+// ==========================================
+// 9. EDIT DEPARTMENT
+// ==========================================
+
+async function editDepartment(index) {
+
+    if (!isAdmin()) return;
+
+    const department = departments[index];
+
+    if (!department) return;
+
+    const newName = prompt(
+        "Enter department name:",
+        department.name
+    );
+
+    if (newName === null) return;
+
+    const newBudget = prompt(
+        "Enter approved budget:",
+        department.budget
+    );
+
+    if (newBudget === null) return;
+
+    const name = newName.trim();
+
+    const budget = Number(newBudget);
+
+    if (!name || budget <= 0) {
+
+        alert("Enter a valid name and budget.");
+
+        return;
+
+    }
+
+    const { error } = await supabaseClient
+        .from("departments")
+        .update({ name, budget })
+        .eq("id", department.id);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadData();
+
+    showStatus("Department updated.");
+
+}
+
+
+// ==========================================
+// 10. DELETE DEPARTMENT
+// ==========================================
+
+async function deleteDepartment(index) {
+
+    if (!isAdmin()) return;
+
+    const department = departments[index];
+
+    if (!department) return;
+
+    const hasExpenses = expenses.some(
+        expense =>
+            expense.department_id === department.id
+    );
+
+    if (hasExpenses) {
+
+        alert(
+            "This department has expenses. Remove those expenses first."
+        );
+
+        return;
+
+    }
+
+    if (!confirm(
+        `Delete ${department.name}?`
+    )) return;
+
+
+    const { error } = await supabaseClient
+        .from("departments")
+        .delete()
+        .eq("id", department.id);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadData();
+
+    showStatus("Department deleted.");
+
+}
+
+
+// ==========================================
+// 11. DEPARTMENT DROPDOWNS
+// ==========================================
+
+function updateDepartmentOptions() {
+
+    const expenseSelect =
+        document.getElementById("expenseDepartment");
+
+    const filterSelect =
+        document.getElementById("expenseDepartmentFilter");
+
+    const reportSelect =
+        document.getElementById("reportDepartment");
+
+    const oldFilter = filterSelect.value;
+
+    const oldReport = reportSelect.value;
+
+
+    expenseSelect.innerHTML =
+        '<option value="">Select department</option>';
+
+    filterSelect.innerHTML =
+        '<option value="">All Departments</option>';
+
+    reportSelect.innerHTML =
+        '<option value="">All Departments</option>';
+
+
+    departments.forEach(department => {
+
+        const option = document.createElement("option");
+
+        option.value = department.id;
+
+        option.textContent = department.name;
+
+        expenseSelect.appendChild(option.cloneNode(true));
+
+        filterSelect.appendChild(option.cloneNode(true));
+
+        reportSelect.appendChild(option.cloneNode(true));
+
+    });
+
+
+    filterSelect.value = oldFilter;
+
+    reportSelect.value = oldReport;
+
+}
+
+
+// ==========================================
+// 12. RECORD EXPENSE
+// ==========================================
+
+document.getElementById("expenseDate").value =
+    new Date().toISOString().slice(0, 10);
+
+
+document.getElementById("expenseForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const description =
+            document.getElementById("expenseDescription")
+                .value.trim();
+
+        const amount =
+            Number(document.getElementById("expenseAmount").value);
+
+        const departmentId =
+            document.getElementById("expenseDepartment").value;
+
+        const expenseDate =
+            document.getElementById("expenseDate").value;
+
+
+        if (!description || amount <= 0 ||
+            !departmentId || !expenseDate) {
+
+            alert("Please complete all expense fields.");
+
+            return;
+
+        }
+
+
+        const { error } = await supabaseClient
+            .from("expenses")
+            .insert([{
+                description,
+                amount,
+                department_id: departmentId,
+                expense_date: expenseDate
+            }]);
+
+        if (error) {
+
+            showStatus(error.message, true);
+
+            return;
+
+        }
+
+        this.reset();
+
+        document.getElementById("expenseDate").value =
+            new Date().toISOString().slice(0, 10);
+
+        await loadData();
+
+        showStatus("Expense recorded successfully.");
+
+    }
+);
+
+
+// ==========================================
+// 13. EXPENSE HISTORY
+// ==========================================
+
+function renderExpenses() {
+
+    const table =
+        document.getElementById("expenseTable");
+
+    const filter =
+        document.getElementById("expenseDepartmentFilter").value;
+
+    let filteredExpenses = expenses;
+
+    if (filter) {
+
+        filteredExpenses = expenses.filter(
+            expense =>
+                expense.department_id === filter
+        );
+
+    }
+
+
+    if (filteredExpenses.length === 0) {
+
+        table.innerHTML =
+            `<tr><td colspan="5">No expenses found.</td></tr>`;
+
+        return;
+
+    }
+
+
+    table.innerHTML = filteredExpenses.map(expense => {
+
+        const index = expenses.findIndex(
+            item => item.id === expense.id
+        );
+
+        return `
+
+        <tr>
+
+            <td>${escapeHTML(expense.description)}</td>
+
+            <td>${escapeHTML(expense.department)}</td>
+
+            <td>${money(expense.amount)}</td>
+
+            <td>${expense.expense_date || "Not recorded"}</td>
+
+            ${isAdmin() ? `
+
+            <td>
+
+                <div class="actions">
+
+                    <button class="secondary"
+                        onclick="editExpense(${index})">
+                        Edit
+                    </button>
+
+                    <button class="danger"
+                        onclick="deleteExpense(${index})">
+                        Delete
+                    </button>
+
+                </div>
+
+            </td>
+
+            ` : ""}
+
+        </tr>
+
+        `;
+
+    }).join("");
+
+}
+
+
+// ==========================================
+// 14. EDIT EXPENSE
+// ==========================================
+
+async function editExpense(index) {
+
+    if (!isAdmin()) return;
+
+    const expense = expenses[index];
+
+    if (!expense) return;
+
+    const description = prompt(
+        "Expense description:",
+        expense.description
+    );
+
+    if (description === null) return;
+
+    const amount = prompt(
+        "Expense amount:",
+        expense.amount
+    );
+
+    if (amount === null) return;
+
+
+    const options = departments.map(
+        (department, i) =>
+            `${i + 1}. ${department.name}`
+    ).join("\n");
+
+    const currentIndex = departments.findIndex(
+        department =>
+            department.id === expense.department_id
+    );
+
+    const selected = prompt(
+        "Choose department by number:\n" + options,
+        String(currentIndex + 1)
+    );
+
+    if (selected === null) return;
+
+    const department = departments[Number(selected) - 1];
+
+    if (!department) {
+
+        alert("Invalid department selection.");
+
+        return;
+
+    }
+
+
+    const date = prompt(
+        "Expense date (YYYY-MM-DD):",
+        expense.expense_date || ""
+    );
+
+    if (date === null) return;
+
+
+    if (!description.trim() || Number(amount) <= 0) {
+
+        alert("Enter a valid description and amount.");
+
+        return;
+
+    }
+
+
+    const { error } = await supabaseClient
+        .from("expenses")
+        .update({
+            description: description.trim(),
+            amount: Number(amount),
+            department_id: department.id,
+            expense_date: date || null
+        })
+        .eq("id", expense.id);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadData();
+
+    showStatus("Expense updated.");
+
+}
+
+
+// ==========================================
+// 15. DELETE EXPENSE
+// ==========================================
+
+async function deleteExpense(index) {
+
+    if (!isAdmin()) return;
+
+    const expense = expenses[index];
+
+    if (!expense) return;
+
+    if (!confirm(
+        `Delete expense: ${expense.description}?`
+    )) return;
+
+
+    const { error } = await supabaseClient
+        .from("expenses")
+        .delete()
+        .eq("id", expense.id);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadData();
+
+    showStatus("Expense deleted.");
+
+}
+
+
+// ==========================================
+// 16. FINANCIAL REPORTS
+// ==========================================
+
+function getFilteredReportExpenses() {
+
+    const startDate =
+        document.getElementById("reportStartDate").value;
+
+    const endDate =
+        document.getElementById("reportEndDate").value;
+
+    const department =
+        document.getElementById("reportDepartment").value;
+
+
+    return expenses.filter(expense => {
+
+        if (department &&
+            expense.department_id !== department) {
+            return false;
+        }
+
+        if (startDate &&
+            (!expense.expense_date ||
+             expense.expense_date < startDate)) {
+            return false;
+        }
+
+        if (endDate &&
+            (!expense.expense_date ||
+             expense.expense_date > endDate)) {
+            return false;
+        }
+
+        return true;
+
+    });
+
+}
+
+
+function generateReport() {
+
+    const filtered = getFilteredReportExpenses();
+
+    const total = filtered.reduce(
+        (sum, expense) =>
+            sum + Number(expense.amount),
+        0
+    );
+
+    document.getElementById("reportTotal").textContent =
+        money(total);
+
+    document.getElementById("reportCount").textContent =
+        filtered.length;
+
+
+    const reportTable =
+        document.getElementById("reportExpenseTable");
+
+
+    if (filtered.length === 0) {
+
+        reportTable.innerHTML =
+            `<tr><td colspan="4">No expenses found.</td></tr>`;
+
+    } else {
+
+        reportTable.innerHTML = filtered.map(expense => `
+
+            <tr>
+
+                <td>${escapeHTML(expense.description)}</td>
+
+                <td>${escapeHTML(expense.department)}</td>
+
+                <td>${money(expense.amount)}</td>
+
+                <td>${expense.expense_date || "Not recorded"}</td>
+
+            </tr>
+
+        `).join("");
+
+    }
+
+
+    const breakdown =
+        document.getElementById("reportDepartmentTable");
+
+    const totals = departments.map(department => {
+
+        const records = filtered.filter(
+            expense =>
+                expense.department_id === department.id
+        );
+
+        return {
+
+            name: department.name,
+
+            count: records.length,
+
+            total: records.reduce(
+                (sum, expense) =>
+                    sum + Number(expense.amount),
+                0
+            )
+
+        };
+
+    }).filter(item => item.count > 0);
+
+
+    if (totals.length === 0) {
+
+        breakdown.innerHTML =
+            `<tr><td colspan="3">No department activity found.</td></tr>`;
+
+    } else {
+
+        breakdown.innerHTML = totals.map(item => `
+
+            <tr>
+
+                <td>${escapeHTML(item.name)}</td>
+
+                <td>${item.count}</td>
+
+                <td>${money(item.total)}</td>
+
+            </tr>
+
+        `).join("");
+
+    }
+
+}
+
+
+function resetReport() {
+
+    document.getElementById("reportStartDate").value = "";
+
+    document.getElementById("reportEndDate").value = "";
+
+    document.getElementById("reportDepartment").value = "";
+
+    generateReport();
+
+}
+
+
+// ==========================================
+// 17. CSV EXPORT
+// ==========================================
+
+function downloadReport() {
+
+    const filtered = getFilteredReportExpenses();
+
+    if (filtered.length === 0) {
+
+        alert("There are no expenses to export.");
+
+        return;
+
+    }
+
+
+    const rows = [
+        ["Description", "Department", "Amount", "Date"]
+    ];
+
+    filtered.forEach(expense => {
+
+        rows.push([
+            expense.description,
+            expense.department,
+            expense.amount,
+            expense.expense_date || "Not recorded"
+        ]);
+
+    });
+
+
+    const csv = rows.map(row =>
+
+        row.map(value =>
+            '"' + String(value ?? "").replace(/"/g, '""') + '"'
+        ).join(",")
+
+    ).join("\n");
+
+
+    const blob = new Blob(
+        ["\uFEFF" + csv],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+
+    link.download = "LedgerFlow_Financial_Report.csv";
+
+    link.click();
+
+    URL.revokeObjectURL(link.href);
+
+}
+
+
+// ==========================================
+// 18. PRINT / SAVE PDF
+// ==========================================
+
+function printReport() {
+
+    if (getFilteredReportExpenses().length === 0) {
+
+        alert("There are no expenses to print.");
+
+        return;
+
+    }
+
+    window.print();
+
+}
+
+
+// ==========================================
+// 19. USER MANAGEMENT
+// ==========================================
+
+async function loadUsers() {
+
+    if (!isAdmin()) return;
+
+    const table =
+        document.getElementById("userTable");
+
+    const { data, error } = await supabaseClient
+        .from("user_roles")
+        .select("user_id, role, created_at")
+        .order("created_at", { ascending: true });
+
+    if (error) {
+
+        showStatus(
+            "Could not load users: " + error.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    if (!data || data.length === 0) {
+
+        table.innerHTML =
+            `<tr><td colspan="3">No authorised users.</td></tr>`;
+
+        return;
+
+    }
+
+
+    table.innerHTML = data.map(user => `
+
+        <tr>
+
+            <td>${escapeHTML(user.user_id)}</td>
+
+            <td>
+                <span class="role-badge ${
+                    user.role === "staff" ? "staff-badge" : ""
+                }">
+                    ${escapeHTML(user.role)}
+                </span>
+            </td>
+
+            <td>
+
+                <div class="actions">
+
+                    <button class="secondary"
+                        onclick="changeUserRole('${user.user_id}',
+                        '${user.role}')">
+                        Change Role
+                    </button>
+
+                    <button class="danger"
+                        onclick="removeUser('${user.user_id}')">
+                        Remove
+                    </button>
+
+                </div>
+
+            </td>
+
+        </tr>
+
+    `).join("");
+
+}
+
+
+// ==========================================
+// 20. ADD OR UPDATE USER
+// ==========================================
+
+document.getElementById("userForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        if (!isAdmin()) return;
+
+        const userId =
+            document.getElementById("newUserId").value.trim();
+
+        const role =
+            document.getElementById("newUserRole").value;
+
+
+        const uuidPattern =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (!uuidPattern.test(userId)) {
+
+            alert("Enter a valid Supabase User ID.");
+
+            return;
+
+        }
+
+
+        const { error } = await supabaseClient
+            .from("user_roles")
+            .upsert({
+                user_id: userId,
+                role: role
+            }, {
+                onConflict: "user_id"
+            });
+
+        if (error) {
+
+            showStatus(
+                "Could not add user: " + error.message,
+                true
+            );
+
+            return;
+
+        }
+
+
+        this.reset();
+
+        await loadUsers();
+
+        showStatus("User role saved successfully.");
+
+    }
+);
+
+
+// ==========================================
+// 21. CHANGE USER ROLE
+// ==========================================
+
+async function changeUserRole(userId, currentRoleValue) {
+
+    if (!isAdmin()) return;
+
+    const newRole = currentRoleValue === "admin"
+        ? "staff"
+        : "admin";
+
+    if (userId === currentUser.id && newRole !== "admin") {
+
+        alert("You cannot remove your own administrator role here.");
+
+        return;
+
+    }
+
+    if (!confirm(
+        `Change this user's role to ${newRole}?`
+    )) return;
+
+
+    const { error } = await supabaseClient
+        .from("user_roles")
+        .update({ role: newRole })
+        .eq("user_id", userId);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadUsers();
+
+    showStatus("User role changed.");
+
+}
+
+
+// ==========================================
+// 22. REMOVE USER ACCESS
+// ==========================================
+
+async function removeUser(userId) {
+
+    if (!isAdmin()) return;
+
+    if (userId === currentUser.id) {
+
+        alert("You cannot remove your own access.");
+
+        return;
+
+    }
+
+    if (!confirm(
+        "Remove this user's access to LedgerFlow?"
+    )) return;
+
+
+    const { error } = await supabaseClient
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId);
+
+    if (error) {
+
+        showStatus(error.message, true);
+
+        return;
+
+    }
+
+    await loadUsers();
+
+    showStatus("User access removed.");
+
+}
+
+
+// ==========================================
+// 23. IMPORT PREVIOUS LOCAL DATA
+// ==========================================
+
+async function importOldData() {
+
+    const oldDepartments = JSON.parse(
+        localStorage.getItem("ledgerDepartments") || "[]"
+    );
+
+    const oldExpenses = JSON.parse(
+        localStorage.getItem("ledgerExpenses") || "[]"
+    );
+
+
+    if (!oldDepartments.length && !oldExpenses.length) {
+
+        alert("No previous LedgerFlow data was found.");
+
+        return;
+
+    }
+
+
+    if (!confirm(
+        "Import your previous browser data into Supabase?"
+    )) return;
+
+
+    showStatus("Importing previous data...");
+
+
+    const departmentMap = new Map();
+
+
+    for (const oldDepartment of oldDepartments) {
+
+        const name = oldDepartment.name;
+
+        const budget = Number(oldDepartment.budget);
+
+        if (!name || budget < 0) continue;
+
+
+        let existing = departments.find(
+            department =>
+                department.name.toLowerCase() === name.toLowerCase()
+        );
+
+
+        if (!existing) {
+
+            const { data, error } = await supabaseClient
+                .from("departments")
+                .insert([{ name, budget }])
+                .select()
+                .single();
+
+            if (error) {
+
+                showStatus(error.message, true);
+
+                return;
+
+            }
+
+            existing = data;
+
+        }
+
+        departmentMap.set(name.toLowerCase(), existing.id);
+
+    }
+
+
+    const { data: refreshedDepartments, error: refreshError } =
+        await supabaseClient
+            .from("departments")
+            .select("*");
+
+    if (refreshError) {
+
+        showStatus(refreshError.message, true);
+
+        return;
+
+    }
+
+    departments = refreshedDepartments || [];
+
+
+    let importedCount = 0;
+
+
+    for (const oldExpense of oldExpenses) {
+
+        const description =
+            oldExpense.description || oldExpense.name || "";
+
+        const amount = Number(oldExpense.amount);
+
+        const oldDepartment =
+            oldExpense.department ||
+            oldExpense.departmentName || "";
+
+        const departmentId =
+            departmentMap.get(
+                String(oldDepartment).toLowerCase()
+            ) ||
+            departments.find(
+                department =>
+                    department.name.toLowerCase() ===
+                    String(oldDepartment).toLowerCase()
+            )?.id;
+
+        const expenseDate =
+            oldExpense.date ||
+            oldExpense.expense_date ||
+            null;
+
+
+        if (!description || amount <= 0 || !departmentId) {
+            continue;
+        }
+
+
+        const { error } = await supabaseClient
+            .from("expenses")
+            .insert([{
+                description,
+                amount,
+                department_id: departmentId,
+                expense_date: expenseDate
+            }]);
+
+        if (error) {
+
+            showStatus(error.message, true);
+
+            return;
+
+        }
+
+        importedCount++;
+
+    }
+
+
+    await loadData();
+
+    showStatus(
+        `${importedCount} previous expenses imported successfully.`
+    );
+
+}
+
+
+// ==========================================
+// 24. START APPLICATION
+// ==========================================
+
+restoreSession();
+
+</script>
+
+</body>
+</html>
